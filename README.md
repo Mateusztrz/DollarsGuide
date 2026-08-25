@@ -60,6 +60,53 @@ oraz silnik sugestii na przykładowych danych — bez łączenia się z siecią.
 - `GET /api/suggestions` — ranking spółek wg silnika sugestii wraz z
   obowiązkowym zastrzeżeniem prawnym (`disclaimer`).
 
+## Powiadomienia na Telegramie
+
+Skrypt `scripts/notify-telegram.js` liczy codzienny ranking sugestii i wysyła
+go jako wiadomość na Telegram. Domyślnie w repo skonfigurowany jest workflow
+GitHub Actions (`.github/workflows/telegram-notify.yml`), który uruchamia go
+automatycznie w dni robocze krótko po zamknięciu sesji GPW — **nie musisz nic
+u siebie hostować, GitHub robi to za darmo w tle**.
+
+### 1. Załóż bota na Telegramie
+
+1. Napisz do [@BotFather](https://t.me/BotFather) na Telegramie, wyślij `/newbot`
+   i podążaj za instrukcjami (nazwa, unikalny login kończący się na `bot`).
+2. Zapisz otrzymany **token** (wygląda jak `123456789:AAExampleTokenXYZ`).
+3. Napisz `/start` (albo dowolną wiadomość) do swojego nowego bota — bez tego
+   Telegram nie pozwoli mu wysłać Ci wiadomości jako pierwszej.
+4. Znajdź swój **chat_id**: wejdź w przeglądarce na
+   `https://api.telegram.org/bot<TWÓJ_TOKEN>/getUpdates` (podmień `<TWÓJ_TOKEN>`)
+   i odczytaj wartość `"chat":{"id": ...}` z odpowiedzi JSON. Alternatywnie
+   napisz do [@userinfobot](https://t.me/userinfobot), który od razu poda Twoje ID.
+
+### 2. Dodaj sekrety w repozytorium na GitHubie
+
+W repo: **Settings → Secrets and variables → Actions → New repository secret**:
+
+- `TELEGRAM_BOT_TOKEN` — token z kroku 1.
+- `TELEGRAM_CHAT_ID` — Twoje ID z kroku 1.
+
+Opcjonalnie w zakładce **Variables** możesz dodać `MIN_SCORE` (domyślnie `2`),
+czyli minimalny wynik sugestii, od którego spółka trafia do powiadomienia.
+
+### 3. Przetestuj
+
+- Ręczne uruchomienie: w GitHubie wejdź w **Actions → Telegram GPW digest →
+  Run workflow**.
+- Lokalnie bez wysyłki (tylko podgląd treści w terminalu):
+  ```bash
+  DRY_RUN=1 npm run notify
+  ```
+- Lokalnie z realną wysyłką:
+  ```bash
+  TELEGRAM_BOT_TOKEN=... TELEGRAM_CHAT_ID=... npm run notify
+  ```
+
+Harmonogram (`cron: '30 16 * * 1-5'`) to 16:30 UTC w dni robocze — w praktyce
+krótko po zamknięciu sesji GPW (17:00 czasu polskiego); możesz go zmienić
+w pliku workflow.
+
 ## Wdrożenie
 
 To zwykła aplikacja Node/Express (serwer + statyczny frontend w `public/`),

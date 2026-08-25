@@ -5,6 +5,7 @@
   "main": "server/index.js",
   "scripts": {
     "start": "node server/index.js",
+    "notify": "node scripts/notify-telegram.js",
     "test": "node --test"
   },
   "engines": {
