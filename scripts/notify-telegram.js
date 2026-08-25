@@ -1,6 +1,7 @@
 const stooq = require('../server/stooq');
 const tickers = require('../server/tickers');
 const { buildSuggestions } = require('../server/suggestions');
+const { sendTelegramMessage } = require('./telegram');
 
 const TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 const CHAT_ID = process.env.TELEGRAM_CHAT_ID;
@@ -40,7 +41,7 @@ async function main() {
     return;
   }
 
-  await sendTelegramMessage(message);
+  await sendTelegramMessage(TOKEN, CHAT_ID, message);
   console.log(`Wysłano powiadomienie na Telegram: ${suggestions.length} sugestii (próg wyniku >= ${MIN_SCORE}).`);
 }
 
@@ -58,19 +59,6 @@ function formatMessage(suggestions) {
     lines.join('\n\n') +
     '\n\n⚠️ To nie jest porada inwestycyjna, tylko automatyczne wskazania na bazie prostych reguł technicznych. Inwestujesz na własne ryzyko.'
   );
-}
-
-async function sendTelegramMessage(text) {
-  const url = `https://api.telegram.org/bot${TOKEN}/sendMessage`;
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ chat_id: CHAT_ID, text }),
-  });
-  if (!res.ok) {
-    const body = await res.text();
-    throw new Error(`Telegram API error ${res.status}: ${body}`);
-  }
 }
 
 if (require.main === module) {

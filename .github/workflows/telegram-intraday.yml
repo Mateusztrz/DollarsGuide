@@ -1,0 +1,24 @@
+name: Telegram GPW intraday alerts
+
+on:
+  schedule:
+    # Co godzinę w oknie obejmującym sesję GPW (9:00–17:00 czasu polskiego),
+    # z zapasem po obu stronach na przesunięcie CET/CEST. Tylko dni robocze.
+    - cron: '0 7-16 * * 1-5'
+  workflow_dispatch: {}
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm ci
+      - run: node scripts/notify-telegram-intraday.js
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          MIN_CHANGE_PCT: ${{ vars.MIN_CHANGE_PCT }}
+          MIN_VOLUME_RATIO: ${{ vars.MIN_VOLUME_RATIO }}

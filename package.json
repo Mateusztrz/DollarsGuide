@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node server/index.js",
     "notify": "node scripts/notify-telegram.js",
+    "notify:intraday": "node scripts/notify-telegram-intraday.js",
     "test": "node --test"
   },
   "engines": {

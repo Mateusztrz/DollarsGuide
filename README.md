@@ -62,11 +62,30 @@ oraz silnik sugestii na przykładowych danych — bez łączenia się z siecią.
 
 ## Powiadomienia na Telegramie
 
-Skrypt `scripts/notify-telegram.js` liczy codzienny ranking sugestii i wysyła
-go jako wiadomość na Telegram. Domyślnie w repo skonfigurowany jest workflow
-GitHub Actions (`.github/workflows/telegram-notify.yml`), który uruchamia go
-automatycznie w dni robocze krótko po zamknięciu sesji GPW — **nie musisz nic
-u siebie hostować, GitHub robi to za darmo w tle**.
+Są dwa niezależne mechanizmy — oba jako workflowy GitHub Actions, więc **nic
+nie musisz u siebie hostować**:
+
+1. **Digest dzienny** (`scripts/notify-telegram.js`,
+   `.github/workflows/telegram-notify.yml`) — raz w dni robocze, krótko po
+   zamknięciu sesji GPW, liczy pełny ranking sugestii (SMA/RSI/wolumen/momentum)
+   i wysyła go zawsze, nawet gdy brak sygnałów (to jednocześnie potwierdzenie,
+   że automat działa).
+2. **Alerty śróddzienne** (`scripts/notify-telegram-intraday.js`,
+   `.github/workflows/telegram-intraday.yml`) — co godzinę w oknie sesji GPW
+   (dni robocze), sprawdza żywe notowania i wysyła wiadomość **tylko wtedy,
+   gdy któraś spółka faktycznie mocno rusza** (domyślnie: zmiana ≥ 3% dziś
+   lub wolumen ≥ 2x średniej z 20 sesji) — bez spamu "nic się nie dzieje" co
+   godzinę. Progi ustawisz zmiennymi `MIN_CHANGE_PCT` i `MIN_VOLUME_RATIO`.
+
+   Ważne ograniczenie: wskaźniki trendu (SMA/RSI) liczone są z danych
+   dziennych i aktualizują się dopiero po zamknięciu sesji — alert
+   śróddzienny bazuje więc na samej cenie/wolumenie z bieżącego dnia, nie na
+   pełnej analizie technicznej. Dane ze Stooq mogą być też lekko opóźnione
+   względem realnego rynku, więc to sygnał do własnej weryfikacji, a nie
+   dane transakcyjne.
+
+Oba skrypty korzystają z tych samych danych (`server/stooq.js`,
+`server/tickers.js`) i wspólnej wysyłki (`scripts/telegram.js`).
 
 ### 1. Załóż bota na Telegramie
 
@@ -87,25 +106,41 @@ W repo: **Settings → Secrets and variables → Actions → New repository secr
 - `TELEGRAM_BOT_TOKEN` — token z kroku 1.
 - `TELEGRAM_CHAT_ID` — Twoje ID z kroku 1.
 
-Opcjonalnie w zakładce **Variables** możesz dodać `MIN_SCORE` (domyślnie `2`),
-czyli minimalny wynik sugestii, od którego spółka trafia do powiadomienia.
+Opcjonalnie w zakładce **Variables** (Settings → Secrets and variables →
+Actions → tab „Variables”) możesz dodać:
+
+- `MIN_SCORE` (domyślnie `2`) — próg wyniku sugestii dla digestu dziennego.
+- `MIN_CHANGE_PCT` (domyślnie `3`) — próg zmiany % dla alertów śróddziennych.
+- `MIN_VOLUME_RATIO` (domyślnie `2`) — próg wolumenu (x średnia z 20 sesji)
+  dla alertów śróddziennych.
+
+Te same sekrety (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`) obsługują oba
+workflowy.
 
 ### 3. Przetestuj
 
-- Ręczne uruchomienie: w GitHubie wejdź w **Actions → Telegram GPW digest →
-  Run workflow**.
+- Ręczne uruchomienie: w GitHubie wejdź w **Actions**, wybierz
+  **Telegram GPW digest** albo **Telegram GPW intraday alerts** → **Run workflow**.
 - Lokalnie bez wysyłki (tylko podgląd treści w terminalu):
   ```bash
-  DRY_RUN=1 npm run notify
+  DRY_RUN=1 npm run notify            # digest dzienny
+  DRY_RUN=1 npm run notify:intraday   # alerty śróddzienne
   ```
 - Lokalnie z realną wysyłką:
   ```bash
   TELEGRAM_BOT_TOKEN=... TELEGRAM_CHAT_ID=... npm run notify
+  TELEGRAM_BOT_TOKEN=... TELEGRAM_CHAT_ID=... npm run notify:intraday
   ```
 
-Harmonogram (`cron: '30 16 * * 1-5'`) to 16:30 UTC w dni robocze — w praktyce
-krótko po zamknięciu sesji GPW (17:00 czasu polskiego); możesz go zmienić
-w pliku workflow.
+Harmonogramy (w plikach workflow, w UTC):
+
+- Digest dzienny: `30 16 * * 1-5` — 16:30 UTC w dni robocze, w praktyce
+  krótko po zamknięciu sesji GPW (17:00 czasu polskiego).
+- Alerty śróddzienne: `0 7-16 * * 1-5` — co godzinę, w dni robocze, w oknie
+  obejmującym sesję GPW (9:00–17:00 czasu polskiego) z zapasem na przesunięcie
+  czasu letniego/zimowego.
+
+Możesz je zmienić bezpośrednio w plikach `.github/workflows/*.yml`.
 
 ## Wdrożenie
 
