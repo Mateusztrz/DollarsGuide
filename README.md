@@ -152,6 +152,10 @@ workflowy.
 
 - Ręczne uruchomienie: w GitHubie wejdź w **Actions**, wybierz
   **Telegram GPW digest** albo **Telegram GPW intraday alerts** → **Run workflow**.
+  Przy digeście dziennym możesz przy okazji podać `min_score_override` (np.
+  `-100`), żeby na tę jedną turę wymusić niższy próg i sprawdzić, że logowanie
+  sugestii faktycznie działa, nawet gdy akurat żadna spółka nie spełnia
+  domyślnego progu.
 - Lokalnie bez wysyłki (tylko podgląd treści w terminalu):
   ```bash
   DRY_RUN=1 npm run notify            # digest dzienny

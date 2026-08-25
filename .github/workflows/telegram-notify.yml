@@ -5,7 +5,12 @@ on:
     # 16:30 UTC ≈ 18:30 czasu letniego (CEST) / 17:30 czasu zimowego (CET) w Polsce,
     # czyli krótko po zamknięciu sesji na GPW (17:00 czasu lokalnego). Dni robocze.
     - cron: '30 16 * * 1-5'
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      min_score_override:
+        description: 'Tymczasowo nadpisz MIN_SCORE tylko dla tego uruchomienia (np. do testów)'
+        required: false
+        type: string
 
 permissions:
   contents: write
@@ -24,7 +29,7 @@ jobs:
       # wcześniejsze wpisy, które dojrzały do sprawdzenia (patrz README).
       - run: node scripts/log-suggestions.js
         env:
-          MIN_SCORE: ${{ vars.MIN_SCORE }}
+          MIN_SCORE: ${{ github.event.inputs.min_score_override || vars.MIN_SCORE }}
       - run: node scripts/evaluate-suggestions.js
         env:
           EVALUATE_AFTER_SESSIONS: ${{ vars.EVALUATE_AFTER_SESSIONS }}
@@ -33,7 +38,7 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          MIN_SCORE: ${{ vars.MIN_SCORE }}
+          MIN_SCORE: ${{ github.event.inputs.min_score_override || vars.MIN_SCORE }}
 
       - name: Commit updated suggestions log
         run: |
