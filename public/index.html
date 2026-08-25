@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DollarsGuide – trendy GPW</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <h1>DollarsGuide</h1>
+    <p class="subtitle">Trendy i automatyczne wskazania dla spółek z GPW</p>
+  </header>
+
+  <div class="disclaimer">
+    ⚠️ Narzędzie edukacyjne. Sugestie generowane są automatycznie na podstawie prostych reguł analizy technicznej
+    i <strong>nie stanowią porady inwestycyjnej</strong> ani rekomendacji w rozumieniu przepisów prawa.
+    Inwestowanie w akcje wiąże się z ryzykiem utraty kapitału. Decyzje inwestycyjne podejmujesz na własną odpowiedzialność.
+  </div>
+
+  <main>
+    <section id="suggestions-section">
+      <div class="section-header">
+        <h2>Pomysły inwestycyjne</h2>
+        <span id="suggestionsUpdated" class="updated"></span>
+      </div>
+      <div id="suggestions" class="cards">Ładowanie…</div>
+    </section>
+
+    <section id="quotes-section">
+      <div class="section-header">
+        <h2>Notowania</h2>
+        <button id="refreshBtn">Odśwież</button>
+      </div>
+      <div class="table-wrap">
+        <table id="quotesTable">
+          <thead>
+            <tr><th>Spółka</th><th>Symbol</th><th>Kurs</th><th>Zmiana dzienna</th><th>Wolumen</th></tr>
+          </thead>
+          <tbody id="quotesBody"><tr><td colspan="5">Ładowanie…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="detail-section" class="hidden">
+      <div class="section-header">
+        <h2 id="detailTitle"></h2>
+        <button id="closeDetail">Zamknij</button>
+      </div>
+      <div class="chart-wrap">
+        <svg id="chart" width="100%" height="220" viewBox="0 0 800 220" preserveAspectRatio="none"></svg>
+      </div>
+      <div id="detailStats"></div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Dane: <a href="https://stooq.pl" target="_blank" rel="noopener">stooq.pl</a> (kursy z opóźnieniem, dane dzienne).
+      DollarsGuide nie jest firmą inwestycyjną i nie świadczy usług doradztwa inwestycyjnego.</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

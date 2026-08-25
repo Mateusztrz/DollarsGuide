@@ -1,0 +1,16 @@
+{
+  "name": "dollarsguide",
+  "version": "1.0.0",
+  "description": "Śledzenie trendów na GPW i automatyczne, regułowe sugestie inwestycyjne (nie stanowi porady inwestycyjnej)",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}
