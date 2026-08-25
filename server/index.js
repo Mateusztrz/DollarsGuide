@@ -1,6 +1,7 @@
 const express = require('express');
 const path = require('path');
 const stooq = require('./stooq');
+const yahoo = require('./yahoo');
 const tickers = require('./tickers');
 const { TtlCache } = require('./cache');
 const { analyzeHistory, buildSuggestions } = require('./suggestions');
@@ -28,14 +29,26 @@ app.get('/api/quotes', async (req, res) => {
     const cached = cache.get('quotes');
     if (cached) return res.json(cached);
 
+    // Stooq's live "last quote" endpoint is geo-restricted (works only from
+    // Poland/EU IPs); Yahoo's chart API isn't, so it's used for live-ish
+    // prices here. Stooq is still the source for historical/EOD data below.
     const byName = new Map(tickers.map((t) => [t.symbol, t.name]));
-    const quotes = await stooq.fetchQuotes(tickers.map((t) => t.symbol));
-    const result = quotes.map((q) => ({ ...q, name: byName.get(q.symbol) || q.symbol.toUpperCase() }));
+    const quotes = await yahoo.fetchQuotes(tickers.map((t) => t.symbol));
+    if (!quotes.length) throw new Error('Brak danych z Yahoo Finance dla żadnej spółki.');
+
+    const result = quotes.map((q) => ({
+      symbol: q.symbol,
+      name: byName.get(q.symbol) || q.symbol.toUpperCase(),
+      close: q.price,
+      open: q.previousClose,
+      volume: q.volume,
+      date: q.marketTime,
+    }));
 
     cache.set('quotes', result, QUOTES_TTL);
     res.json(result);
   } catch (err) {
-    res.status(502).json({ error: 'Nie udało się pobrać notowań ze Stooq.', detail: err.message });
+    res.status(502).json({ error: 'Nie udało się pobrać notowań.', detail: err.message });
   }
 });
 

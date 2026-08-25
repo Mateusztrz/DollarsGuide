@@ -1,4 +1,5 @@
 const stooq = require('../server/stooq');
+const yahoo = require('../server/yahoo');
 const tickers = require('../server/tickers');
 const { sma } = require('../server/indicators');
 const { sendTelegramMessage } = require('./telegram');
@@ -16,13 +17,15 @@ async function main() {
     );
   }
 
-  let quotes;
-  try {
-    quotes = await stooq.fetchQuotes(tickers.map((t) => t.symbol));
-  } catch (err) {
+  // Stooq's live "last quote" endpoint is geo-restricted to Poland/EU (it
+  // 404s from e.g. GitHub Actions runners), so live prices come from
+  // Yahoo's chart API instead; Stooq below is only for historical/EOD data,
+  // which isn't geo-restricted.
+  const quotes = await yahoo.fetchQuotes(tickers.map((t) => t.symbol));
+  if (!quotes.length) {
     // Zadanie odpala się co godzinę bez nadzoru — pojedynczy przejściowy
-    // błąd sieci ze Stooq nie powinien oznaczać czerwonego joba co godzinę.
-    console.warn(`Nie udało się pobrać notowań ze Stooq, pomijam tę turę: ${err.message}`);
+    // błąd sieci nie powinien oznaczać czerwonego joba co godzinę.
+    console.warn('Nie udało się pobrać notowań z Yahoo Finance, pomijam tę turę.');
     return;
   }
 
@@ -41,10 +44,9 @@ async function main() {
 
   const movers = quotes
     .map((q) => {
-      const changePct = q.open ? ((q.close - q.open) / q.open) * 100 : null;
       const avgVol = avgVolBySymbol.get(q.symbol);
-      const volRatio = avgVol ? q.volume / avgVol : null;
-      return { ...q, name: byName.get(q.symbol) || q.symbol.toUpperCase(), changePct, volRatio };
+      const volRatio = avgVol && q.volume != null ? q.volume / avgVol : null;
+      return { ...q, name: byName.get(q.symbol) || q.symbol.toUpperCase(), volRatio };
     })
     .filter(
       (q) =>
@@ -76,7 +78,7 @@ function formatMessage(movers) {
     return `⚡ DollarsGuide – ruchy śróddzienne (${time})\n\nBrak istotnych ruchów w tej chwili.`;
   }
   const lines = movers.map((m) => {
-    const parts = [`${m.name} (${m.symbol.toUpperCase()}): ${m.close ?? '–'} PLN`];
+    const parts = [`${m.name} (${m.symbol.toUpperCase()}): ${m.price ?? '–'} PLN`];
     if (m.changePct != null) parts.push(`zmiana dziś: ${m.changePct > 0 ? '+' : ''}${m.changePct.toFixed(1)}%`);
     if (m.volRatio != null && m.volRatio >= MIN_VOLUME_RATIO) parts.push(`wolumen ${m.volRatio.toFixed(1)}x śr.`);
     return parts.join(' | ');

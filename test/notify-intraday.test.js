@@ -9,7 +9,7 @@ test('formatMessage reports no movers when list is empty', () => {
 
 test('formatMessage lists movers with change and volume ratio', () => {
   const msg = formatMessage([
-    { name: 'Orlen', symbol: 'pkn', close: 65.2, changePct: 4.3, volRatio: 2.5 },
+    { name: 'Orlen', symbol: 'pkn', price: 65.2, changePct: 4.3, volRatio: 2.5 },
   ]);
   assert.match(msg, /Orlen \(PKN\): 65\.2 PLN/);
   assert.match(msg, /\+4\.3%/);

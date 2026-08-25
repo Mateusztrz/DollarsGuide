@@ -10,11 +10,15 @@ Aplikacja śledząca notowania spółek z GPW i generująca automatyczne, reguł
 
 ## Jak to działa
 
-- **Dane**: notowania pobierane są na żądanie z darmowego, publicznego API
-  [stooq.pl](https://stooq.pl) (bez klucza API) — kursy bieżące/ostatnie
-  (`/q/l/...`) i dzienne dane historyczne (`/q/d/l/...`). Dane są cache'owane
-  w pamięci procesu (5 min dla notowań, 60 min dla historii), żeby nie
-  odpytywać Stooq zbyt często.
+- **Dane**: historia dzienna (do wskaźników i digestu) pochodzi z darmowego,
+  publicznego API [stooq.pl](https://stooq.pl) (`/q/d/l/...`, bez klucza).
+  Żywe/bieżące notowania (`/api/quotes`, alerty śróddzienne) pochodzą z
+  nieoficjalnego, ale szeroko używanego API Yahoo Finance
+  (`query1.finance.yahoo.com/v8/finance/chart/{SYMBOL}.WA`) — **Stooq
+  celowo nie jest tu używany**: jego endpoint "ostatniej ceny" (`/q/l/...`)
+  jest geoblokowany i działa tylko z adresów IP z Polski/UE (np. z serwerów
+  GitHub Actions czy hostingu poza PL dostaniesz 404). Dane są cache'owane
+  w pamięci procesu (5 min dla notowań, 60 min dla historii).
 - **Wskaźniki** (`server/indicators.js`): SMA20, SMA50, RSI(14), momentum 5-sesyjne,
   zmiana dzienna.
 - **Silnik sugestii** (`server/suggestions.js`): dla każdej spółki liczy prosty
@@ -150,16 +154,24 @@ więc działa na dowolnym hostingu obsługującym długo działający proces Nod
 środowiskowych poza opcjonalnym `PORT`.
 
 **Uwaga**: to repozytorium było rozwijane w środowisku, w którym dostęp do
-`stooq.pl` był zablokowany przez politykę sieciową sandboxa, więc realne
-pobieranie danych nie mogło zostać przetestowane end-to-end w tamtym miejscu.
-Logika parsowania CSV i wskaźników jest pokryta testami jednostkowymi na
-przykładowych danych — po wdrożeniu w normalnym środowisku z dostępem do
-internetu warto zweryfikować `/api/quotes` i `/api/suggestions` na żywo.
+`stooq.pl` był zablokowany przez politykę sieciową sandboxa — kod był więc
+testowany jednostkowo na przykładowych danych lokalnie, a end-to-end na
+żywych danych dopiero przez uruchomienia workflowów GitHub Actions (które
+mają normalny dostęp do internetu). Właśnie tak wykryto i naprawiono realny
+błąd (patrz „Ograniczenia” niżej: geoblokada Stooq) — jeśli hostujesz to
+gdzie indziej niż GitHub Actions, warto raz zweryfikować `/api/quotes` i
+`/api/suggestions` na żywo po wdrożeniu.
 
 ## Ograniczenia
 
-- Dane ze Stooq to notowania dzienne (EOD) / ostatnie dostępne, nie dane
+- Dane historyczne ze Stooq to notowania dzienne (EOD), nie dane
   transakcyjne w czasie rzeczywistym.
+- **Endpoint "ostatniej ceny" Stooq (`/q/l/...`) jest geoblokowany** — działa
+  tylko z adresów IP z Polski/UE. Dlatego żywe notowania (`/api/quotes`,
+  alerty śróddzienne) korzystają z nieoficjalnego API Yahoo Finance zamiast
+  Stooq. To API nie ma formalnej dokumentacji/gwarancji stabilności i
+  teoretycznie może się zmienić lub przestać działać bez ostrzeżenia — w
+  razie problemów sprawdź najpierw `server/yahoo.js`.
 - Silnik sugestii to proste reguły techniczne — nie uwzględnia fundamentów
   spółki, wiadomości, sentymentu rynkowego ani ryzyka makro.
 - Aplikacja nie jest firmą inwestycyjną i nie świadczy usług doradztwa
