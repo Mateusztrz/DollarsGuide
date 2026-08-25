@@ -10,30 +10,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: Probe Stooq URL variants
+      - name: Dump full Yahoo chart response shape
         run: |
           node -e '
-          const urls = [
-            "https://stooq.pl/q/l/?s=pkn&f=sd2t2ohlcv&h&e=csv",
-            "https://stooq.pl/q/l/?s=pkn,pko&f=sd2t2ohlcv&h&e=csv",
-            "https://stooq.pl/q/l/?s=pkn+pko&f=sd2t2ohlcv&h&e=csv",
-            "https://stooq.com/q/l/?s=pkn.pl&f=sd2t2ohlcv&h&e=csv",
-            "https://stooq.com/q/l/?s=pkn.pl,pko.pl&f=sd2t2ohlcv&h&e=csv",
-            "https://stooq.pl/q/l/?s=pkn&e=csv",
-            "https://query1.finance.yahoo.com/v8/finance/chart/PKN.WA?interval=5m&range=1d",
-            "https://query2.finance.yahoo.com/v8/finance/chart/PKN.WA?interval=5m&range=1d",
-          ];
           (async () => {
-            for (const url of urls) {
-              try {
-                const res = await fetch(url);
-                const text = await res.text();
-                console.log(`STATUS ${res.status} | ${url}`);
-                console.log(`BODY: ${text.slice(0, 200).replace(/\n/g, "\\n")}`);
-              } catch (err) {
-                console.log(`ERROR | ${url} | ${err.message}`);
-              }
-              console.log("---");
-            }
+            const url = "https://query1.finance.yahoo.com/v8/finance/chart/PKN.WA?interval=5m&range=1d";
+            const res = await fetch(url);
+            const data = await res.json();
+            console.log(JSON.stringify(data, null, 2));
           })();
           '
