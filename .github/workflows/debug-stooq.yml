@@ -20,6 +20,8 @@ jobs:
             "https://stooq.com/q/l/?s=pkn.pl&f=sd2t2ohlcv&h&e=csv",
             "https://stooq.com/q/l/?s=pkn.pl,pko.pl&f=sd2t2ohlcv&h&e=csv",
             "https://stooq.pl/q/l/?s=pkn&e=csv",
+            "https://query1.finance.yahoo.com/v8/finance/chart/PKN.WA?interval=5m&range=1d",
+            "https://query2.finance.yahoo.com/v8/finance/chart/PKN.WA?interval=5m&range=1d",
           ];
           (async () => {
             for (const url of urls) {
