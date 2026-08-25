@@ -21,8 +21,11 @@ async function fetchCsv(url) {
 // Bieżące/ostatnie notowania kilku symboli naraz.
 // Endpoint: https://stooq.pl/q/l/?s=pkn,pko&f=sd2t2ohlcv&h&e=csv
 async function fetchQuotes(symbols) {
-  const s = symbols.join(',');
-  const url = `https://stooq.pl/q/l/?s=${encodeURIComponent(s)}&f=sd2t2ohlcv&h&e=csv`;
+  // Symbole trzeba kodować osobno i łączyć nieprzekodowanym przecinkiem —
+  // encodeURIComponent na całym ciągu zamienia przecinki na %2C, co Stooq
+  // odbiera jako jeden nieznany symbol i odpowiada 404.
+  const s = symbols.map(encodeURIComponent).join(',');
+  const url = `https://stooq.pl/q/l/?s=${s}&f=sd2t2ohlcv&h&e=csv`;
   const text = await fetchCsv(url);
   const [, ...rows] = parseCsv(text);
   return rows.map((row) => {
