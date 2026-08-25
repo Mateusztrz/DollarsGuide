@@ -2,6 +2,8 @@ const stooq = require('../server/stooq');
 const tickers = require('../server/tickers');
 const { buildSuggestions } = require('../server/suggestions');
 const { sendTelegramMessage } = require('./telegram');
+const { loadLog } = require('./suggestions-log');
+const { computeStats } = require('./stats');
 
 const TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 const CHAT_ID = process.env.TELEGRAM_CHAT_ID;
@@ -33,7 +35,8 @@ async function main() {
   }
 
   const suggestions = buildSuggestions(usable, 20).filter((s) => s.score >= MIN_SCORE);
-  const message = formatMessage(suggestions);
+  const stats = computeStats(loadLog());
+  const message = formatMessage(suggestions, stats);
 
   if (DRY_RUN) {
     console.log('--- DRY RUN: treść wiadomości ---');
@@ -45,10 +48,12 @@ async function main() {
   console.log(`Wysłano powiadomienie na Telegram: ${suggestions.length} sugestii (próg wyniku >= ${MIN_SCORE}).`);
 }
 
-function formatMessage(suggestions) {
+function formatMessage(suggestions, stats) {
   const date = new Date().toLocaleDateString('pl-PL');
+  const statsLine = formatStatsLine(stats);
+
   if (!suggestions.length) {
-    return `📊 DollarsGuide – ${date}\n\nBrak wyraźnych sygnałów o wyniku >= ${MIN_SCORE} dzisiaj.`;
+    return `📊 DollarsGuide – ${date}\n\nBrak wyraźnych sygnałów o wyniku >= ${MIN_SCORE} dzisiaj.${statsLine}`;
   }
   const lines = suggestions.map((s) => {
     const reasons = s.reasons.map((r) => `   • ${r}`).join('\n');
@@ -57,7 +62,17 @@ function formatMessage(suggestions) {
   return (
     `📊 DollarsGuide – ${date}\n\n` +
     lines.join('\n\n') +
-    '\n\n⚠️ To nie jest porada inwestycyjna, tylko automatyczne wskazania na bazie prostych reguł technicznych. Inwestujesz na własne ryzyko.'
+    '\n\n⚠️ To nie jest porada inwestycyjna, tylko automatyczne wskazania na bazie prostych reguł technicznych. Inwestujesz na własne ryzyko.' +
+    statsLine
+  );
+}
+
+function formatStatsLine(stats) {
+  if (!stats) return '';
+  const sign = stats.avgReturnPct >= 0 ? '+' : '';
+  return (
+    `\n\n📈 Skuteczność (${stats.total} ocenionych sugestii z historii): ` +
+    `${stats.hitRate.toFixed(0)}% trafień, śr. zwrot ${sign}${stats.avgReturnPct.toFixed(1)}%.`
   );
 }
 

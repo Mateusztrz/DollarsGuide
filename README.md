@@ -64,6 +64,31 @@ oraz silnik sugestii na przykładowych danych — bez łączenia się z siecią.
 - `GET /api/suggestions` — ranking spółek wg silnika sugestii wraz z
   obowiązkowym zastrzeżeniem prawnym (`disclaimer`).
 
+## Log skuteczności sugestii
+
+Silnik sugestii to zestaw reguł, więc warto wiedzieć, czy w praktyce działa,
+zamiast zgadywać. Każde uruchomienie digestu dziennego (workflow
+`telegram-notify.yml`) dokłada do tego trzy kroki:
+
+1. **`scripts/log-suggestions.js`** — dopisuje dzisiejsze sugestie (spółka,
+   wynik, powody, cena w dniu sugestii) do `data/suggestions-log.json`.
+2. **`scripts/evaluate-suggestions.js`** — sprawdza wpisy sprzed
+   `EVALUATE_AFTER_SESSIONS` sesji (domyślnie 5, czyli ~tydzień handlowy) i
+   dopisuje im wynik: cenę po tylu sesjach, zwrot % i czy to było trafienie
+   (zwrot dodatni).
+3. Zaktualizowany plik jest **commitowany z powrotem do repo** przez sam
+   workflow (stąd `permissions: contents: write` i krok `git push` na końcu)
+   — dzięki temu dane przeżywają kolejne, osobne uruchomienia GitHub Actions.
+
+Codzienny digest na Telegramie dolicza do wiadomości linijkę skuteczności
+(„📈 Skuteczność (N ocenionych sugestii z historii): X% trafień, śr. zwrot
+±Y%”), gdy w logu jest już choć jeden oceniony wpis. Cały log jest zwykłym
+plikiem JSON w repo, więc możesz go też przejrzeć czy przeanalizować ręcznie.
+
+Uwaga: to licznik trafień prostych reguł technicznych, nie żadna gwarancja —
+mała próbka na start będzie miała duży rozrzut; sensowne wnioski pojawią się
+po dłuższym czasie zbierania danych.
+
 ## Powiadomienia na Telegramie
 
 Są dwa niezależne mechanizmy — oba jako workflowy GitHub Actions, więc **nic
@@ -117,6 +142,8 @@ Actions → tab „Variables”) możesz dodać:
 - `MIN_CHANGE_PCT` (domyślnie `3`) — próg zmiany % dla alertów śróddziennych.
 - `MIN_VOLUME_RATIO` (domyślnie `2`) — próg wolumenu (x średnia z 20 sesji)
   dla alertów śróddziennych.
+- `EVALUATE_AFTER_SESSIONS` (domyślnie `5`) — po ilu sesjach giełdowych
+  sugestia dostaje ocenę skuteczności (patrz „Log skuteczności sugestii”).
 
 Te same sekrety (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`) obsługują oba
 workflowy.

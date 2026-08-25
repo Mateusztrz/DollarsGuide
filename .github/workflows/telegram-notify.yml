@@ -7,6 +7,9 @@ on:
     - cron: '30 16 * * 1-5'
   workflow_dispatch: {}
 
+permissions:
+  contents: write
+
 jobs:
   notify:
     runs-on: ubuntu-latest
@@ -16,8 +19,26 @@ jobs:
         with:
           node-version: '20'
       - run: npm ci
+
+      # Zapisuje dzisiejsze sugestie do data/suggestions-log.json i ocenia
+      # wcześniejsze wpisy, które dojrzały do sprawdzenia (patrz README).
+      - run: node scripts/log-suggestions.js
+        env:
+          MIN_SCORE: ${{ vars.MIN_SCORE }}
+      - run: node scripts/evaluate-suggestions.js
+        env:
+          EVALUATE_AFTER_SESSIONS: ${{ vars.EVALUATE_AFTER_SESSIONS }}
+
       - run: node scripts/notify-telegram.js
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           MIN_SCORE: ${{ vars.MIN_SCORE }}
+
+      - name: Commit updated suggestions log
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/suggestions-log.json
+          git diff --cached --quiet || git commit -m "Update suggestions log [skip ci]"
+          git push

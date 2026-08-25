@@ -15,3 +15,10 @@ test('formatMessage lists each suggestion with its reasons and a disclaimer', ()
   assert.match(msg, /Trend wzrostowy\./);
   assert.match(msg, /nie jest porada inwestycyjna/);
 });
+
+test('formatMessage appends a stats line when stats are available', () => {
+  const msg = formatMessage([], { total: 12, hits: 8, hitRate: 66.6666, avgReturnPct: 1.2345 });
+  assert.match(msg, /Skuteczność \(12 ocenionych sugestii/);
+  assert.match(msg, /67% trafień/);
+  assert.match(msg, /\+1\.2%/);
+});
